@@ -294,7 +294,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // highlightTarget(currentTarget.score, currentTarget.multiplier);
   // prepareNextTarget();
 
-  document.getElementById("historyToggle").addEventListener("change", function () {
+
+const historyToggle = document.getElementById("historyToggle");
+
+if (historyToggle) {
+  historyToggle.addEventListener("change", function () {
     historyNewestFirst = this.checked;
   
     const tbody = document.getElementById("scoreboard-body");
@@ -308,6 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
     console.log("History newest first:", historyNewestFirst);
   });
+};
 
   const testPlayerBtn = document.getElementById("btn-test-player");
 
