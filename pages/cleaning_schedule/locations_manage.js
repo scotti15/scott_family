@@ -59,35 +59,82 @@ $(document).ready(function () {
     $(".dataTables_length select").css("background-color", "white");
   
   
-    // ======================================
-    // Parent dropdown (ALL locations)
-    // ======================================
-    function loadParentDropdown(selectedId = null, excludeId = null) {
-  
-      $.post(
-        "ajax_locations.php",
-        { action: "all" },   // ⭐ IMPORTANT: get ALL locations
-        function (res) {
+
+// ======================================
+// Parent dropdown (ALL locations)
+// Display full hierarchy
+// ======================================
+function loadParentDropdown(selectedId = null, excludeId = null) {
+
+  $.post(
+      "ajax_locations.php",
+      { action: "all" },
+      function (res) {
+
           if (!res.data) return;
-  
+
           const select = $("#parent_id");
           select.empty().append('<option value="">No parent</option>');
-  
+
+          // Build lookup by location ID
+          const locations = {};
+
           res.data.forEach(loc => {
-  
-            // Prevent choosing itself as parent when editing
-            if (excludeId && loc.location_id == excludeId) return;
-  
-            select.append(
-              `<option value="${loc.location_id}">${loc.name}</option>`
-            );
+              locations[loc.location_id] = loc;
           });
-  
+
+          // Build full hierarchy for a location
+          function getFullPath(loc, visited = new Set()) {
+
+              if (!loc) return "";
+
+              // Protect against circular parent relationships
+              if (visited.has(String(loc.location_id))) {
+                  return loc.name;
+              }
+
+              visited.add(String(loc.location_id));
+
+              if (!loc.parent_id || !locations[loc.parent_id]) {
+                  return loc.name;
+              }
+
+              return getFullPath(
+                  locations[loc.parent_id],
+                  visited
+              ) + " → " + loc.name;
+          }
+
+
+            // Sort locations by full hierarchy
+            const sortedLocations = res.data
+                .map(loc => ({
+                    ...loc,
+                    fullPath: getFullPath(loc)
+                }))
+                .sort((a, b) =>
+                    a.fullPath.localeCompare(b.fullPath)
+                );
+
+            // Populate dropdown
+            sortedLocations.forEach(loc => {
+
+                if (excludeId && loc.location_id == excludeId) return;
+
+                select.append(
+                    $("<option>")
+                        .val(loc.location_id)
+                        .text(loc.fullPath)
+                );
+            });
+
+
           if (selectedId) select.val(selectedId);
-        },
-        "json"
-      );
-    }
+      },
+      "json"
+  );
+}
+
   
     // Load for "Add new"
     loadParentDropdown();

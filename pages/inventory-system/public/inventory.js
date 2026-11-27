@@ -104,14 +104,31 @@ $('#newAddInventoryForm').on('submit', function (e) {
 
     $.post('ajax_inventory_new.php', payload, function (resp) {
         if (resp.success) {
-            alert('Item added to inventory.');
 
+            // Clear the form
             $('#newItemId').val('');
             $('#newLocationId').val('');
             $('#newQuantity').val(1);
             $('#newEntryDate').val('');
             $('#newExpiryDate').val('');
-
+        
+            // Close the Add Inventory modal
+            const modalElement = document.getElementById('addInventoryModal');
+            const modalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
+            
+            modalElement.addEventListener('hidden.bs.modal', function () {
+                document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('padding-right');
+            }, { once: true });
+            
+            modalInstance.hide();
+        
+            // Refresh the Inventory List
+            if (window.inventoryTable) {
+                window.inventoryTable.ajax.reload(null, false);
+            }
+        
         } else {
             alert(resp.message || 'Error adding inventory');
         }

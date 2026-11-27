@@ -140,6 +140,18 @@
         border-radius: 6px;
         font-size: 0.95em;
     ">
+    <label style="display:flex; align-items:center; gap:6px;">
+        Time Offset:
+        <input
+            type="number"
+            id="timeOffset"
+            min="-3"
+            max="3"
+            step="1"
+            value="0"
+            style="width:60px;"
+        >
+    </label>
 </div>
 
 <div id="content"></div>
@@ -162,6 +174,10 @@
         <input type="number" id="commSec" placeholder="ss" style="width:60px;">
     
         <button id="btn-generate-segments">Generate Segments</button>
+        <label style="display:flex; align-items:center; gap:6px; margin-left:10px;">
+            <input type="checkbox" id="shiftSegments">
+            Start each segment 10 seconds early
+        </label>
     </div>
     
 
@@ -173,6 +189,38 @@ let selectedDate = new Date();
 let currentBaseUrl = "";
 let currentShowLength = 0;
 let currentShowName = "";
+
+const savedOffset = localStorage.getItem("timeOffset");
+
+if (savedOffset !== null) {
+    document.getElementById("timeOffset").value = savedOffset;
+}
+
+document.getElementById("timeOffset")
+    .addEventListener("change", () => {
+
+        localStorage.setItem(
+            "timeOffset",
+            document.getElementById("timeOffset").value
+        );
+
+        buildPage();
+    });
+
+    
+/*ARCHIVE TIME ADJUSTOR*/
+function adjustArchiveTime(timeString, offsetHours) {
+
+let hour = parseInt(timeString.substring(0,2), 10);
+
+hour += offsetHours;
+
+if (hour < 0) hour += 24;
+if (hour > 23) hour -= 24;
+
+return String(hour).padStart(2,"0") +
+       timeString.substring(2);
+}
 
 /* Helper: slug converter */
 function slugify(name) {
@@ -262,10 +310,10 @@ function buildPage() {
         { name: "The Last Word with Lawrence O’Donnell", slug: slugify("The Last Word with Lawrence ODonnell"), length: 3600, days: "weekday", source: "topnews" },
 
         /* WEEKEND */
-        { name: "Politics Nation with Al Sharpton", slug: slugify("Politics Nation with Al Sharpton"), length: 3600, days: "weekend", source: "topnews" },
-        { name: "The Assignment with Antonia Hylton", slug: slugify("The Assignment with Antonia Hylton"), length: 10800, start: "1pm", days: "weekend", source: "topnews" },
-        { name: "Connect with Jacob Soboroff", slug: slugify("Connect with Jacob Soboroff"), length: 10800, start: "10am", days: "weekend", source: "topnews" },
         { name: "The Weekend", slug: slugify("The Weekend"), length: 10800, start: "7am", days: "weekend", source: "topnews" },
+        { name: "Connect with Jacob Soboroff", slug: slugify("Connect with Jacob Soboroff"), length: 10800, start: "10am", days: "weekend", source: "topnews" },
+        { name: "The Assignment with Antonia Hylton", slug: slugify("The Assignment with Antonia Hylton"), length: 10800, start: "1pm", days: "weekend", source: "topnews" },
+        { name: "Politics Nation with Al Sharpton", slug: slugify("Politics Nation with Al Sharpton"), length: 3600, days: "weekend", source: "topnews" },
     ];
 
     const networks = {
@@ -298,7 +346,10 @@ function buildPage() {
 
         grouped[channel].forEach(s => {
             const url = "https://archive.org/details/" +
-                s.channel + "_" + yyyymmdd + "_" + s.time + "_" + s.show;
+                s.channel + "_" + yyyymmdd + "_" + adjustArchiveTime(
+    s.time,
+    Number(document.getElementById("timeOffset").value)
+) + "_" + s.show;
 
             const card = document.createElement("div");
             card.className = "link-card";
@@ -448,19 +499,22 @@ document.getElementById("btn-generate-segments").addEventListener("click", () =>
     /* Generate segments from nextStart */
     let html = "";
     let s = nextStart;
+const shift = document.getElementById("shiftSegments").checked;
 
-    while (s < currentShowLength) {
-        const end = Math.min(s + 360, currentShowLength);
-        const link = `${currentBaseUrl}/start/${s}/end/${end}`;
+while (s < currentShowLength) {
+    const end = Math.min(s + 360, currentShowLength);
+    const link = `${currentBaseUrl}/start/${s}/end/${end}`;
 
-        html += `
-            <div class="link-card segment-card" data-start="${s}">
-                <a href="${link}" target="_blank">${s}–${end}</a>
-            </div>
-        `;
+    html += `
+        <div class="link-card segment-card" data-start="${s}">
+            <a href="${link}" target="_blank">${s}–${end}</a>
+        </div>
+    `;
 
-        s += 360;
-    }
+    // Normal mode: next segment starts at end
+    // Shifted mode: next segment starts 10 seconds before end
+    s = shift ? end - 10 : end;
+}
 
     document.getElementById("segmentOutput").innerHTML = html;
 

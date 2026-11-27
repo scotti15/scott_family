@@ -5,6 +5,12 @@ include '../includes/header.php';
 
 // Fetch categories for dropdown
 $categories = $pdo->query("SELECT id, name FROM categories ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+$stmt = $pdo->query("
+    SELECT ItemID, ItemName
+    FROM items
+    ORDER BY ItemName
+");
+$items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <div class="container-fluid mt-4">

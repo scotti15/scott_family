@@ -1,7 +1,7 @@
 <?php
 require_once '../config/db.php';
- include '../../../includes/inventory_navbar.php';
 include '../../../includes/header.php';
+ include '../../../includes/inventory_navbar.php';
 
 // echo $pdo->query("SELECT DATABASE()")->fetchColumn();
 // exit;
@@ -9,110 +9,85 @@ include '../../../includes/header.php';
 $items = $pdo->query("SELECT  id, item_name FROM items ORDER BY item_name")->fetchAll(PDO::FETCH_ASSOC);
 $rooms = $pdo->query("SELECT id, name FROM rooms ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 ?>
-<div class="container mt-4">
-  <h2>Manage Inventory</h2>
 
-  <!-- Add inventory row -->
-  <table class="table table-bordered">
-    <thead class="table-dark">
-      <tr>
-        <th>Item</th>
-        <th>Room</th>
-        <th>Location</th>
-        <th>Quantity</th>
-        <th>Entry Date</th>
-        <th>Expiry Date</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>
-          <select id="item_id" class="form-select">
-            <option value="">Select Item</option>
-            <?php foreach($items as $i): ?>
-              <option value="<?= $i['id'] ?>"><?= htmlspecialchars($i['item_name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </td>
-        <td>
-          <select id="room_id" class="form-select">
-            <option value="">Select Room</option>
-            <?php foreach($rooms as $r): ?>
-              <option value="<?= $r['id'] ?>"><?= htmlspecialchars($r['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </td>
-        <td>
-          <select id="location_id" class="form-select">
-            <option value="">Select Location</option>
-          </select>
-        </td>
-        <td><input type="number" id="quantity" class="form-control" value="1" min="1"></td>
-        <td><input type="date" id="entry_date" class="form-control"></td>
-        <td><input type="date" id="expiry_date" class="form-control"></td>
-        <td><button id="addInventoryBtn" class="btn btn-primary">Add</button></td>
-      </tr>
-    </tbody>
-  </table>
+<!-- ADD INVENTORY BUTTON -->
+<div class="mb-3 text-end">
+    <button type="button" class="btn btn-success"
+            data-bs-toggle="modal"
+            data-bs-target="#addInventoryModal">
+        + Add Inventory
+    </button>
+</div>
 
-<!-- NEW ADD TO INVENTORY FORM -->
-<div class="card mb-4">
-    <div class="card-header">
-        <h5 class="mb-0">Add to Inventory</h5>
-    </div>
+<!-- ADD INVENTORY MODAL -->
+<div class="modal fade" id="addInventoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
 
-    <div class="card-body">
-        <form id="newAddInventoryForm">
-
-            <!-- ROW 1: ITEM AND LOCATION -->
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="newItemId" class="form-label">Item</label>
-                    <select id="newItemId" name="item_id"
-                            class="form-select" required>
-                        <option value="">Select an item</option>
-                    </select>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <label for="newLocationId" class="form-label">Location</label>
-                    <select id="newLocationId" name="location_id"
-                            class="form-select" required>
-                        <option value="">Select a location</option>
-                    </select>
-                </div>
+            <div class="modal-header">
+                <h5 class="modal-title">Add to Inventory</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
             </div>
 
-            <!-- ROW 2: QUANTITY, ENTRY DATE, EXPIRY DATE -->
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label for="newQuantity" class="form-label">Quantity</label>
-                    <input type="number" id="newQuantity" name="quantity"
-                           class="form-control" min="1" value="1" required>
+            <form id="newAddInventoryForm">
+
+                <div class="modal-body">
+                    <div class="row align-items-end">
+
+                        <div class="col-md-3 mb-3">
+                            <label for="newItemId" class="form-label">Item</label>
+                            <select id="newItemId" name="item_id"
+                                    class="form-select" required>
+                                <option value="">Select an item</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="newLocationId" class="form-label">Location</label>
+                            <select id="newLocationId" name="location_id"
+                                    class="form-select" required>
+                                <option value="">Select a location</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-1 mb-3">
+                            <label for="newQuantity" class="form-label">Qty</label>
+                            <input type="number" id="newQuantity" name="quantity"
+                                   class="form-control" min="1" value="1" required>
+                        </div>
+
+                        <div class="col-md-2 mb-3">
+                            <label for="newEntryDate" class="form-label">Entry Date</label>
+                            <input type="date" id="newEntryDate" name="entry_date"
+                                   class="form-control">
+                        </div>
+
+                        <div class="col-md-2 mb-3">
+                            <label for="newExpiryDate" class="form-label">Expiry Date</label>
+                            <input type="date" id="newExpiryDate" name="expiry_date"
+                                   class="form-control">
+                        </div>
+
+                    </div>
                 </div>
 
-                <div class="col-md-4 mb-3">
-                    <label for="newEntryDate" class="form-label">Entry Date</label>
-                    <input type="date" id="newEntryDate" name="entry_date"
-                           class="form-control">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+
+                    <button type="submit" class="btn btn-success">
+                        Add to Inventory
+                    </button>
                 </div>
 
-                <div class="col-md-4 mb-3">
-                    <label for="newExpiryDate" class="form-label">Expiry Date</label>
-                    <input type="date" id="newExpiryDate" name="expiry_date"
-                           class="form-control">
-                </div>
-            </div>
+            </form>
 
-            <button type="submit" class="btn btn-success">
-                Add to Inventory
-            </button>
-
-        </form>
+        </div>
     </div>
 </div>
-<!-- END NEW ADD TO INVENTORY FORM -->
+<!-- END ADD INVENTORY MODAL -->
+
 <h4 class="mt-4">Inventory List</h4>
 
 <table id="inventoryTable" class="table table-striped" style="width:100%">
@@ -131,49 +106,6 @@ $rooms = $pdo->query("SELECT id, name FROM rooms ORDER BY name")->fetchAll(PDO::
 </table>
 </div>
 
-
-<!-- NEW INVENTORY MANAGEMENT SECTION -->
-<div class="card mt-4 mb-4">
-    <div class="card-header bg-success text-white">
-        <h5 class="mb-0">Manage Inventory (New)</h5>
-    </div>
-
-    <div class="card-body">
-
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="mb-0">Inventory Items</h6>
-            <button type="button" class="btn btn-primary btn-sm"
-                    id="newInventoryRefresh">
-                Refresh
-            </button>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle"
-                   id="newInventoryTable">
-                <thead>
-                    <tr>
-                        <th>Item</th>
-                        <th>Location</th>
-                        <th>Quantity</th>
-                        <th>Entry Date</th>
-                        <th>Expiry Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">
-                            New inventory will appear here.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-    </div>
-</div>
-<!-- END NEW INVENTORY MANAGEMENT SECTION -->
 
 <!-- Edit / Move Modal -->
 <div class="modal fade" id="editInventoryModal" tabindex="-1" aria-hidden="true">
@@ -212,7 +144,7 @@ $rooms = $pdo->query("SELECT id, name FROM rooms ORDER BY name")->fetchAll(PDO::
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
 $(function(){
@@ -258,6 +190,7 @@ $(function(){
       }
     }
   });
+  window.inventoryTable = table;
 
   function loadLocations(roomId, locationSelect, selectedLocationId) {
     $(locationSelect).empty().append('<option value="">Select Location</option>');
