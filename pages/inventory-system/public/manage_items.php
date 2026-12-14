@@ -1,4 +1,3 @@
-
 <?php
 require_once '../config/db.php';
 
@@ -16,29 +15,40 @@ $categories = $pdo_scott_family->query("
 
 
 // --------------------------------------------------
-// FETCH LOCATIONS
+// FETCH LOCATIONS WITH FULL HIERARCHY
 // --------------------------------------------------
 $locations = $pdo_scott_family->query("
-    SELECT location_id, name, parent_id, active, display_order
-    FROM locations
-    ORDER BY display_order, name
+    WITH RECURSIVE location_tree AS (
+        SELECT
+            location_id,
+            name,
+            parent_id,
+            active,
+            name AS full_path
+        FROM locations
+        WHERE parent_id IS NULL
+
+        UNION ALL
+
+        SELECT
+            l.location_id,
+            l.name,
+            l.parent_id,
+            l.active,
+            CONCAT(lt.full_path, ' → ', l.name) AS full_path
+        FROM locations l
+        INNER JOIN location_tree lt
+            ON l.parent_id = lt.location_id
+    )
+    SELECT
+        location_id,
+        name,
+        parent_id,
+        active,
+        full_path
+    FROM location_tree
+    ORDER BY full_path
 ")->fetchAll(PDO::FETCH_ASSOC);
-
-
-// Build a location hierarchy for the dropdown
-$locationChildren = [];
-
-foreach ($locations as $location) {
-    $parentKey = empty($location['parent_id'])
-        ? 'root'
-        : (string)$location['parent_id'];
-
-    if (!isset($locationChildren[$parentKey])) {
-        $locationChildren[$parentKey] = [];
-    }
-
-    $locationChildren[$parentKey][] = $location;
-}
 
 
 // Render location options recursively
@@ -120,7 +130,6 @@ function renderAllLocationOptions($children) {
             <tr>
                 <th>Item Name</th>
                 <th>Category</th>
-                <th>Food</th>
                 <th>Reorder Point</th>
                 <th>Default Location</th>
                 <th>Action</th>
@@ -138,39 +147,30 @@ function renderAllLocationOptions($children) {
                         <option value="">-- Select Category --</option>
 
                         <?php foreach ($categories as $category): ?>
-                            <option
-                                value="<?= (int)$category['CategoryID'] ?>"
-                                data-is-food="<?= (int)$category['is_food'] ?>"
-                            >
-                                <?= htmlspecialchars($category['CategoryName'], ENT_QUOTES, 'UTF-8') ?>
-                            </option>
+                        <option value="<?= (int)$category['CategoryID'] ?>"
+                            data-is-food="<?= (int)$category['is_food'] ?>">
+                            <?= htmlspecialchars($category['CategoryName'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
                         <?php endforeach; ?>
                     </select>
                 </td>
 
                 <td>
-                <div class="form-check mt-2">
-    <input type="checkbox" id="food" class="form-check-input" disabled>
-    <label class="form-check-label" for="food">Food</label>
-</div>
+                    <input id="reorder_point" type="number" min="0" step="0.01" class="form-control"
+                        placeholder="Optional">
                 </td>
 
                 <td>
-                    <input
-                        id="reorder_point"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        class="form-control"
-                        placeholder="Optional"
-                    >
-                </td>
+                <select id="default_location_id" class="form-select">
+    <option value="">-- Select Location --</option>
 
-                <td>
-                    <select id="default_location_id" class="form-select">
-                        <option value="">-- Select Location --</option>
-                        <?php renderAllLocationOptions($locationChildren); ?>
-                    </select>
+    <?php foreach ($locations as $location): ?>
+        <option value="<?= (int)$location['location_id'] ?>">
+            <?= htmlspecialchars($location['full_path'], ENT_QUOTES, 'UTF-8') ?>
+            <?= empty($location['active']) ? ' (inactive)' : '' ?>
+        </option>
+    <?php endforeach; ?>
+</select>
                 </td>
 
                 <td>
@@ -223,40 +223,33 @@ function renderAllLocationOptions($children) {
                         <option value="">-- Select Category --</option>
 
                         <?php foreach ($categories as $category): ?>
-                            <option
-                                value="<?= (int)$category['CategoryID'] ?>"
-                                data-is-food="<?= (int)$category['is_food'] ?>"
-                            >
-                                <?= htmlspecialchars($category['CategoryName'], ENT_QUOTES, 'UTF-8') ?>
-                            </option>
+                        <option value="<?= (int)$category['CategoryID'] ?>"
+                            data-is-food="<?= (int)$category['is_food'] ?>">
+                            <?= htmlspecialchars($category['CategoryName'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
                 <div class="mb-3">
-                    <label for="edit_is_food">Food</label>
-                    <input id="edit_is_food" class="form-control" readonly>
-                </div>
-
-                <div class="mb-3">
                     <label for="edit_reorder_point">Reorder Point</label>
-                    <input
-                        id="edit_reorder_point"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        class="form-control"
-                        placeholder="Leave blank for no reorder point"
-                    >
+                    <input id="edit_reorder_point" type="number" min="0" step="0.01" class="form-control"
+                        placeholder="Leave blank for no reorder point">
                 </div>
 
                 <div class="mb-3">
-                    <label for="edit_default_location_id">Default Location</label>
-                    <select id="edit_default_location_id" class="form-select">
-                        <option value="">-- Select Location --</option>
-                        <?php renderAllLocationOptions($locationChildren); ?>
-                    </select>
-                </div>
+    <label for="edit_default_location_id">Default Location</label>
+    <select id="edit_default_location_id" class="form-select">
+        <option value="">-- Select Location --</option>
+
+        <?php foreach ($locations as $location): ?>
+            <option value="<?= (int)$location['location_id'] ?>">
+                <?= htmlspecialchars($location['full_path'], ENT_QUOTES, 'UTF-8') ?>
+                <?= empty($location['active']) ? ' (inactive)' : '' ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+</div>
 
             </div>
 
@@ -283,7 +276,6 @@ function renderAllLocationOptions($children) {
 
 
 <script>
-
 // Display whether the selected category is a food category
 function updateFoodDisplay(selectId, inputId) {
 
@@ -298,7 +290,7 @@ function updateFoodDisplay(selectId, inputId) {
 }
 
 
-$(function () {
+$(function() {
 
     // Bootstrap 5 modal
     const editModal = new bootstrap.Modal(
@@ -307,11 +299,11 @@ $(function () {
 
 
     // Update Food display when category changes
-    $('#category_id').on('change', function () {
+    $('#category_id').on('change', function() {
         updateFoodDisplay('#category_id', '#is_food');
     });
 
-    $('#edit_category_id').on('change', function () {
+    $('#edit_category_id').on('change', function() {
         updateFoodDisplay('#edit_category_id', '#edit_is_food');
     });
 
@@ -323,12 +315,27 @@ $(function () {
 
         ajax: 'ajax_manage_items.php?action=list',
 
-        columns: [
-            { data: 'ItemName', render: $.fn.dataTable.render.text() },
-            { data: 'CategoryName', defaultContent: '', render: $.fn.dataTable.render.text() },
-            { data: 'Food' },
-            { data: 'ReorderPoint', defaultContent: '' },
-            { data: 'LocationName', defaultContent: '', render: $.fn.dataTable.render.text() },
+        columns: [{
+                data: 'ItemName',
+                render: $.fn.dataTable.render.text()
+            },
+            {
+                data: 'CategoryName',
+                defaultContent: '',
+                render: $.fn.dataTable.render.text()
+            },
+            {
+                data: 'Food'
+            },
+            {
+                data: 'ReorderPoint',
+                defaultContent: ''
+            },
+            {
+                data: 'LocationName',
+                defaultContent: '',
+                render: $.fn.dataTable.render.text()
+            },
             {
                 data: 'actions',
                 orderable: false,
@@ -343,7 +350,7 @@ $(function () {
     // --------------------------------------------------
     // ADD ITEM
     // --------------------------------------------------
-    $('#addItemBtn').click(function () {
+    $('#addItemBtn').click(function() {
 
         const data = {
             action: 'add',
@@ -368,7 +375,7 @@ $(function () {
             return;
         }
 
-        $.post('ajax_manage_items.php', data, function (resp) {
+        $.post('ajax_manage_items.php', data, function(resp) {
 
             if (resp.success) {
 
@@ -383,7 +390,7 @@ $(function () {
                 alert(resp.message || 'Unable to add item.');
             }
 
-        }, 'json').fail(function (xhr) {
+        }, 'json').fail(function(xhr) {
             console.error('Add item error:', xhr.responseText);
             alert('An error occurred while adding the item.');
         });
@@ -394,7 +401,7 @@ $(function () {
     // --------------------------------------------------
     // OPEN EDIT MODAL
     // --------------------------------------------------
-    $('#itemsTable').on('click', '.edit-btn', function () {
+    $('#itemsTable').on('click', '.edit-btn', function() {
 
         const row = table.row($(this).closest('tr')).data();
 
@@ -411,7 +418,7 @@ $(function () {
     // --------------------------------------------------
     // SAVE EDIT
     // --------------------------------------------------
-    $('#saveEditBtn').click(function () {
+    $('#saveEditBtn').click(function() {
 
         const data = {
             action: 'edit',
@@ -437,7 +444,7 @@ $(function () {
             return;
         }
 
-        $.post('ajax_manage_items.php', data, function (resp) {
+        $.post('ajax_manage_items.php', data, function(resp) {
 
             if (resp.success) {
                 editModal.hide();
@@ -446,7 +453,7 @@ $(function () {
                 alert(resp.message || 'Unable to update item.');
             }
 
-        }, 'json').fail(function (xhr) {
+        }, 'json').fail(function(xhr) {
             console.error('Edit item error:', xhr.responseText);
             alert('An error occurred while updating the item.');
         });
@@ -457,7 +464,7 @@ $(function () {
     // --------------------------------------------------
     // DELETE ITEM
     // --------------------------------------------------
-    $('#itemsTable').on('click', '.delete-btn', function () {
+    $('#itemsTable').on('click', '.delete-btn', function() {
 
         if (!confirm('Delete this catalogue item?')) {
             return;
@@ -468,7 +475,7 @@ $(function () {
         $.post('ajax_manage_items.php', {
             action: 'delete',
             ItemID: row.ItemID
-        }, function (resp) {
+        }, function(resp) {
 
             if (resp.success) {
                 table.ajax.reload();
@@ -476,7 +483,7 @@ $(function () {
                 alert(resp.message || 'Unable to delete item.');
             }
 
-        }, 'json').fail(function (xhr) {
+        }, 'json').fail(function(xhr) {
             console.error('Delete item error:', xhr.responseText);
             alert('An error occurred while deleting the item.');
         });
@@ -484,6 +491,5 @@ $(function () {
     });
 
 });
-
 </script>
 </div>

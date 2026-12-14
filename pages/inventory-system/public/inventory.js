@@ -80,8 +80,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // --------------------------------------------------
-// ADD ITEM TO INVENTORY
-// --------------------------------------------------
+    // ADD ITEM TO INVENTORY
+    // --------------------------------------------------
 
 $('#newAddInventoryForm').on('submit', function (e) {
     e.preventDefault();
@@ -138,5 +138,8 @@ $('#newAddInventoryForm').on('submit', function (e) {
         alert('Could not add inventory. Check the console for details.');
     });
 });
+// --------------------------------------------------
+// END ADD ITEM TO INVENTORY
+// --------------------------------------------------
     
 });

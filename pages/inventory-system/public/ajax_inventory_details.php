@@ -41,24 +41,25 @@ try {
     if ($action === 'list') {
 
         $stmt = $pdo_scott_family->query("
-            SELECT
-                inv.id,
-                inv.item_id,
-                it.ItemName AS item_name,
-                inv.description,
-                cat.CategoryName AS category_name,
-                inv.cost,
-                inv.currentvalue,
-                inv.brand,
-                inv.serialnumber,
-                inv.purchasedate
-            FROM inventory inv
-            INNER JOIN items it
-                ON inv.item_id = it.ItemID
-            LEFT JOIN categories cat
-                ON it.CategoryID = cat.CategoryID
-            ORDER BY inv.id DESC
-        ");
+        SELECT
+            inv.id,
+            inv.item_id,
+            it.ItemName AS item_name,
+            inv.description,
+            cat.CategoryName AS category_name,
+            inv.cost,
+            inv.currentvalue,
+            inv.brand,
+            inv.serialnumber,
+            inv.purchasedate
+        FROM inventory inv
+        INNER JOIN items it
+            ON inv.item_id = it.ItemID
+        LEFT JOIN categories cat
+            ON it.CategoryID = cat.CategoryID
+        WHERE cat.is_food = 0
+        ORDER BY inv.id DESC
+    ");
 
         $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

@@ -59,31 +59,54 @@ function renderMenu($parent_id, $menu_tree, $isSubmenu = false) {
     }
 }
 
+
+// BEGIN: Recursive mobile menu
 function renderFlatMenu($parent_id, $menu_tree, $level = 0) {
-    if (!isset($menu_tree[$parent_id])) return;
+    if (!isset($menu_tree[$parent_id])) {
+        return;
+    }
 
     foreach ($menu_tree[$parent_id] as $item) {
-        // Determine the link
-        if (!$item['link'] || $item['link'] === '#') {
-            $link = '#';
-        } elseif (preg_match('/^https?:\/\//', $item['link'])) {
-            $link = $item['link'];
+        $hasChildren = isset($menu_tree[$item['id']]);
+
+        // Items with children are expandable buttons
+        if ($hasChildren) {
+            echo '<li class="mobile-menu-item">';
+
+            echo '<button type="button" class="mobile-menu-toggle"'
+                . ' aria-expanded="false">'
+                . htmlspecialchars($item['title'])
+                . ' <span class="submenu-arrow">›</span>'
+                . '</button>';
+
+            echo '<ul class="mobile-submenu">';
+
+            renderFlatMenu($item['id'], $menu_tree, $level + 1);
+
+            echo '</ul>';
+            echo '</li>';
         } else {
-            $link = rtrim(BASE_URL, '/') . '/' . ltrim($item['link'], '/');
+            // Items without children are normal links
+            if (!$item['link'] || $item['link'] === '#') {
+                $link = '#';
+            } elseif (preg_match('/^https?:\/\//', $item['link'])) {
+                $link = $item['link'];
+            } else {
+                $link = rtrim(BASE_URL, '/') . '/'
+                    . ltrim($item['link'], '/');
+            }
+
+            echo '<li>';
+            echo '<a href="' . htmlspecialchars($link) . '"'
+                . ' class="mobile-menu-link">'
+                . htmlspecialchars($item['title'])
+                . '</a>';
+            echo '</li>';
         }
-
-        // Indentation level
-        $indent = str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $level);
-
-        echo '<li>';
-        echo $indent . '<a href="' . htmlspecialchars($link) . '" class="text-white text-decoration-none d-block py-1">'
-            . htmlspecialchars($item['title']) . '</a>';
-        echo '</li>';
-
-        // Recurse for children
-        renderFlatMenu($item['id'], $menu_tree, $level + 1);
     }
 }
+// END: Recursive mobile menu
+
 
 ?>
 
@@ -261,38 +284,69 @@ z-index: 1000;
   }
 }
 
-/* Mobile flat menu */
+
+/* Mobile menu */
 .mobile-menu {
-  background: linear-gradient(90deg, #4e73df, #1cc88a);
-  color: white;
+    background: linear-gradient(90deg, #4e73df, #1cc88a);
+    color: white;
 }
 
 .mobile-menu ul {
-  padding-left: 0;
-  margin: 0;
+    padding-left: 0;
+    margin: 0;
+    list-style: none;
 }
 
-.mobile-menu a {
-  color: #e0f7fa;
-  font-weight: 500;
-  display: block;
-  padding: 0.35rem 1rem;
-  transition: color 0.2s, background 0.2s;
-}
-
-.mobile-menu a:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 0.25rem;
-}
-
-/* Optional visual indentation for deeper levels */
 .mobile-menu li {
-  margin-left: 0.5rem;
+    margin-left: 0;
 }
-.mobile-menu li:nth-child(n) a {
-  padding-left: calc(1rem + var(--indent, 0px));
+
+/* Mobile menu links and expandable buttons */
+.mobile-menu-link,
+.mobile-menu-toggle {
+    color: #e0f7fa;
+    font-weight: 500;
+    display: block;
+    width: 100%;
+    padding: 0.65rem 1rem;
+    text-align: left;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
 }
+
+.mobile-menu-link:hover,
+.mobile-menu-toggle:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 0.25rem;
+}
+
+/* Submenus hidden until expanded */
+.mobile-menu .mobile-submenu {
+    display: none;
+    margin-left: 1rem;
+    padding-left: 0.5rem;
+    border-left: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.mobile-menu-item.is-open > .mobile-submenu {
+    display: block;
+}
+
+/* Expand/collapse arrow */
+.submenu-arrow {
+    float: right;
+    font-size: 1.3rem;
+    transition: transform 0.2s;
+}
+
+.mobile-menu-item.is-open > .mobile-menu-toggle .submenu-arrow {
+    transform: rotate(90deg);
+}
+
 
 /* Hide on desktop */
 @media (min-width: 992px) {
@@ -348,21 +402,28 @@ document.addEventListener("DOMContentLoaded", function(){
 </script>
 
 <script>
+
+// BEGIN: Mobile submenu tap handling
 document.addEventListener("DOMContentLoaded", function() {
-  if (window.innerWidth <= 992) {
-    document.querySelectorAll('.dropdown-submenu > a.dropdown-toggle').forEach(function(el) {
-      el.addEventListener('click', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
 
-        const submenu = this.nextElementSibling;
-        if (!submenu) return;
+document.querySelectorAll(".mobile-menu-toggle").forEach(function(button) {
 
-        console.log("Toggling submenu:", submenu); // ← test line
+    button.addEventListener("click", function() {
 
-        submenu.classList.toggle('show');
-      });
+        const menuItem = this.closest(".mobile-menu-item");
+        const isOpen = menuItem.classList.contains("is-open");
+
+        // Toggle this submenu
+        menuItem.classList.toggle("is-open", !isOpen);
+
+        // Update accessibility state
+        this.setAttribute("aria-expanded", !isOpen);
+
     });
-  }
+
 });
+
+});
+// END: Mobile submenu tap handling
+
 </script>
